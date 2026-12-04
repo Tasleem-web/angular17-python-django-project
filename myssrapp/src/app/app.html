@@ -1,0 +1,101 @@
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <!-- Form Card -->
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+          <h5 class="card-title mb-0">Add New Item</h5>
+        </div>
+        <div class="card-body">
+          <form [formGroup]="itemForm" (ngSubmit)="submitItem()">
+            <!-- Name Field -->
+            <div class="mb-3">
+              <label for="itemName" class="form-label fw-semibold">Name</label>
+              <input
+                type="text"
+                class="form-control"
+                id="itemName"
+                formControlName="name"
+                placeholder="Enter item name"
+                [class.is-invalid]="itemForm.get('name')?.invalid && itemForm.get('name')?.touched"
+              />
+              <div class="invalid-feedback">
+                @if (itemForm.get('name')?.errors?.['required']) {
+                  Name is required.
+                } @else if (itemForm.get('name')?.errors?.['minlength']) {
+                  Name must be at least 2 characters.
+                } @else if (itemForm.get('name')?.errors?.['maxlength']) {
+                  Name must be at least 10 charactors.
+                } @else if (itemForm.get('name')?.errors?.['alphanumeric']) {
+                  Name can contain only letters and numbers.
+                }
+              </div>
+            </div>
+
+            <!-- Description Field -->
+            <div class="mb-3">
+              <label for="itemDescription" class="form-label fw-semibold">Description</label>
+              <textarea
+                class="form-control"
+                id="itemDescription"
+                formControlName="description"
+                rows="3"
+                placeholder="Enter a brief description..."
+                [class.is-invalid]="
+                  itemForm.get('description')?.invalid && itemForm.get('description')?.touched
+                "
+              ></textarea>
+              <div class="invalid-feedback">Description is required.</div>
+            </div>
+
+            <!-- Add Button -->
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+              <button type="submit" class="btn btn-primary px-4" [disabled]="itemForm.invalid">
+                {{ editingItemId !== null ? 'Update Item' : '+ Add Item' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Preview List of Added Items -->
+      <div class="mt-4">
+        <h6 class="text-muted mb-3">Added Items</h6>
+        <ul class="list-group shadow-sm">
+          @for (item of items; track $index) {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <div class="ms-2 me-auto">
+                <div class="fw-bold">{{ item.id }} {{ item.name }}</div>
+                <small class="text-muted">{{ item.description }}</small>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary me-2"
+                (click)="startEditing($index)"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger"
+                (click)="requestDelete($index)"
+              >
+                Delete
+              </button>
+            </li>
+          } @empty {
+            <li class="list-group-item text-muted text-center py-3">No items added yet.</li>
+          }
+        </ul>
+      </div>
+    </div>
+
+    <app-confirmation-modal
+      [isOpen]="pendingDelete !== null"
+      [isBusy]="isDeleting"
+      [itemName]="pendingDelete?.name ?? ''"
+      (confirmed)="confirmDelete()"
+      (cancelled)="cancelDelete()"
+    />
+  </div>
+</div>

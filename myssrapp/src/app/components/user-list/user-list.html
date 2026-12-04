@@ -1,0 +1,78 @@
+<div>
+  <div style="font-family: sans-serif; max-width: 600px; margin: 40px auto">
+    <h1>Angular 17 &#64;defer Complete Example</h1>
+    <p>
+      Open your browser's <strong>Network tab</strong> (filter by JS) to see the chunk download when
+      triggered.
+    </p>
+
+    <!-- Manual trigger button using a Signal -->
+    <button
+      (click)="showChart.set(true)"
+      [disabled]="showChart()"
+      style="padding: 10px 16px; font-size: 16px; cursor: pointer"
+    >
+      {{ showChart() ? 'Chart Triggered' : 'Load Chart Now' }}
+    </button>
+
+    <!--
+        Triggers when:
+        1. User hovers over the placeholder (on hover)
+        2. OR user clicks the button above (when showChart())
+        Prefetches the JS bundle in the background once the browser is idle
+      -->
+    @defer (on hover; when showChart(); prefetch on idle) {
+      <app-heavy-chart />
+    } @placeholder (minimum 500ms) {
+      <div
+        style="
+          padding: 20px;
+          background: #f5f5f5;
+          border: 2px dashed #999;
+          border-radius: 8px;
+          margin-top: 16px;
+        "
+      >
+        <strong>Placeholder:</strong> Hover over this box or click the button above to load the
+        heavy chart.
+      </div>
+    } @loading (after 100ms; minimum 500ms) {
+      <div
+        style="
+          padding: 20px;
+          background: #fff3e0;
+          border: 2px solid #f57c00;
+          border-radius: 8px;
+          margin-top: 16px;
+        "
+      >
+        ⏳ Downloading chart bundle...
+      </div>
+    } @error {
+      <div
+        style="
+          padding: 20px;
+          background: #ffebee;
+          border: 2px solid #d32f2f;
+          border-radius: 8px;
+          margin-top: 16px;
+        "
+      >
+        ❌ Failed to load the chart. Check your network connection.
+      </div>
+    }
+  </div>
+</div>
+<div>
+  <button (click)="addUser()">Add User</button>
+
+  @if (isLoading()) {
+    <p>Loading Users...</p>
+  } @else {
+    <ul>
+      @for (user of users(); track user.id) {
+        <li>{{ user.name }} ({{ user.email }})</li>
+      }
+    </ul>
+  }
+</div>
