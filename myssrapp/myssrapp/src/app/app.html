@@ -8,6 +8,36 @@
         </div>
         <div class="card-body">
           <form [formGroup]="itemForm" (ngSubmit)="submitItem()">
+            <div class="mb-3">
+              <label for="itemImage" class="form-label fw-semibold">Image</label>
+              <input
+                type="file"
+                class="form-control"
+                id="itemImage"
+                #itemImageInput
+                accept="image/*"
+                [disabled]="isUploading"
+                (change)="onFileSelected($event)"
+              />
+            </div>
+            @if (isUploading) {
+              <p class="text-muted">Uploading image...</p>
+            } @else if (imagePreview) {
+              <img
+                [src]="imagePreview"
+                alt="Selected item preview"
+                class="img-thumbnail mb-3"
+                style="max-width: 180px; max-height: 180px; object-fit: cover"
+              />
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary mb-3"
+                (click)="clearImage()"
+              >
+                Remove image
+              </button>
+            }
+
             <!-- Name Field -->
             <div class="mb-3">
               <label for="itemName" class="form-label fw-semibold">Name</label>
@@ -50,7 +80,11 @@
 
             <!-- Add Button -->
             <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-              <button type="submit" class="btn btn-primary px-4" [disabled]="itemForm.invalid">
+              <button
+                type="submit"
+                class="btn btn-primary px-4"
+                [disabled]="itemForm.invalid || isUploading"
+              >
                 {{ editingItemId !== null ? 'Update Item' : '+ Add Item' }}
               </button>
             </div>
@@ -68,6 +102,14 @@
                 <div class="fw-bold">{{ item.id }} {{ item.name }}</div>
                 <small class="text-muted">{{ item.description }}</small>
               </div>
+              @if (item.image_base64) {
+                <img
+                  [src]="item.image_base64"
+                  [alt]="item.name"
+                  class="img-thumbnail me-3"
+                  style="width: 60px; height: 60px; object-fit: cover"
+                />
+              }
               <button
                 type="button"
                 class="btn btn-sm btn-outline-secondary me-2"

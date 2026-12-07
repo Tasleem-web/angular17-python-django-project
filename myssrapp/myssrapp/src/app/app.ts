@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -15,6 +15,7 @@ interface Item {
   id?: number;
   name: string;
   description?: string;
+  image_base64?: string;
 }
 
 export function alphaNumericValidator(control: AbstractControl): ValidationErrors | null {
@@ -37,16 +38,10 @@ export class App implements OnInit {
   private fb = inject(FormBuilder);
   private changeDetector = inject(ChangeDetectorRef);
   private userService = inject(UserService);
+  @ViewChild('itemImageInput') private itemImageInput?: ElementRef<HTMLInputElement>;
 
   itemForm: FormGroup = this.fb.group({
-    name: [
-      '',
-      [
-        Validators.required,
-        Validators.minLength(2),
-        Validators.maxLength(50),
-      ],
-    ],
+    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(50)]],
     description: ['', [Validators.required]],
   });
 
@@ -54,6 +49,9 @@ export class App implements OnInit {
   editingItemId: number | null = null;
   pendingDelete: Item | null = null;
   isDeleting = false;
+  uploadedImageId: number | null = null;
+  imagePreview: string | null = null;
+  isUploading = false;
 
   ngOnInit() {
     this.getItems();
@@ -73,16 +71,54 @@ export class App implements OnInit {
   }
 
   addItem() {
-    this.userService.createUser(this.itemForm.value).subscribe({
-      next: (user: Item) => {
-        console.log('User created:', user);
-        this.items.push(user);
+    if (this.itemForm.invalid || this.isUploading) return;
+
+    const payload = {
+      name: this.itemForm.get('name')?.value,
+      description: this.itemForm.get('description')?.value,
+      image_id: this.uploadedImageId,
+    };
+
+    this.userService.createUser(payload).subscribe({
+      next: (createdItem: Item) => {
+        this.items.unshift(createdItem);
         this.resetForm();
       },
       error: (error) => {
-        console.error('Error creating user:', error);
+        console.error('Error creating item:', error);
       },
     });
+  }
+
+  onFileSelected(event: Event) {
+    if (!(event.target instanceof HTMLInputElement)) return;
+
+    const file = event.target.files?.[0] ?? null;
+    this.uploadedImageId = null;
+    this.imagePreview = null;
+    if (!file) return;
+
+    this.isUploading = true;
+    this.userService
+      .uploadImage(file)
+      .pipe(finalize(() => (this.isUploading = false)))
+      .subscribe({
+        next: (response) => {
+          this.uploadedImageId = response.id;
+          this.imagePreview = response.image_base64;
+        },
+        error: (error) => {
+          console.error('Error uploading image:', error);
+        },
+      });
+  }
+
+  clearImage() {
+    this.uploadedImageId = null;
+    this.imagePreview = null;
+    if (this.itemImageInput) {
+      this.itemImageInput.nativeElement.value = '';
+    }
   }
 
   getItems() {
@@ -134,6 +170,7 @@ export class App implements OnInit {
   private resetForm() {
     this.editingItemId = null;
     this.itemForm.reset({ name: '', description: '' });
+    this.clearImage();
   }
 
   requestDelete(index: number) {
