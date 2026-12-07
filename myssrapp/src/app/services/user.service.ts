@@ -6,7 +6,10 @@ import { API_BASE_URL } from '../api.config';
 export interface User {
   id?: number;
   name: string;
-  email: string;
+  email?: string;
+  description?: string;
+  image_base64?: string;
+  image_id?: number | null;
 }
 
 @Injectable({
@@ -34,5 +37,15 @@ export class UserService {
   // DELETE request
   deleteUser(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}/`);
+  }
+
+  // upload image
+  uploadImage(file: File): Observable<{ id: number; image_base64: string }> {
+    const formData = new FormData();
+    formData.append('image', file);
+    return this.http.post<{ id: number; image_base64: string }>(
+      `${this.apiUrl}/upload-image/`,
+      formData,
+    );
   }
 }
